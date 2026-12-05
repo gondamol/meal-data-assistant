@@ -23,3 +23,14 @@ def test_app_asks_and_drafts(db_path, monkeypatch):
     at.button[1].click().run()
     assert not at.exception
     assert any("Indicator table" in m.value for m in at.markdown)
+
+
+def test_app_serves_recorded_answers_when_the_daily_cap_is_used(db_path, monkeypatch):
+    monkeypatch.setenv("MOCK_LLM", "0")  # live mode, but no budget left: no model call is made
+    monkeypatch.setenv("DAILY_BUDGET_USD", "0")
+    monkeypatch.setenv("MEAL_DUCKDB_PATH", str(db_path))
+    at = AppTest.from_file(str(PROJECT_ROOT / "app" / "streamlit_app.py"), default_timeout=60)
+    at.run()
+    assert not at.exception
+    assert any("budget for live answers has been used" in i.value for i in at.info)
+    assert any("Nyando" in m.value or "79.2" in m.value for m in at.markdown)

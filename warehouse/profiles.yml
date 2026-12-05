@@ -5,3 +5,15 @@ meal:
       type: duckdb
       path: "{{ env_var('MEAL_DUCKDB_PATH', '../data/warehouse.duckdb') }}"
       threads: 4
+    # Same models on Google BigQuery (free sandbox works). Run with --target bigquery.
+    # Set MEAL_BQ_PROJECT and MEAL_BQ_KEYFILE (path to a service-account JSON key kept outside
+    # the repository); see README "Run on BigQuery".
+    bigquery:
+      type: bigquery
+      method: service-account
+      project: "{{ env_var('MEAL_BQ_PROJECT', 'set-MEAL_BQ_PROJECT') }}"
+      keyfile: "{{ env_var('MEAL_BQ_KEYFILE', 'set-MEAL_BQ_KEYFILE') }}"
+      dataset: meal
+      location: "{{ env_var('MEAL_BQ_LOCATION', 'US') }}"
+      threads: 4
+      job_execution_timeout_seconds: 300

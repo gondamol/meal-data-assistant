@@ -1,8 +1,8 @@
 -- Indicators at sub-county, county and programme level. Rates are computed from summed
 -- numerators and denominators at each level, never by averaging lower-level rates.
 with targets as (
-    select indicator_id, sub_county, period, cast(target as double) as target
-    from {{ raw('targets') }}
+    select indicator_id, sub_county, period, cast(target as {{ dbt.type_float() }}) as target
+    from {{ source('raw', 'targets') }}
 ),
 base as (
     select b.*, t.target

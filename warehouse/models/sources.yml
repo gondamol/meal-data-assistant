@@ -1,0 +1,25 @@
+version: 2
+
+sources:
+  - name: raw
+    description: >
+      Raw programme exports (synthetic), every column as text, exactly as a KoboToolbox or
+      CommCare export would arrive. On DuckDB they are read straight from data/raw/*.csv; on
+      BigQuery they are loaded into the meal_raw dataset by scripts/load_raw_bigquery.py.
+    schema: "{{ 'meal_raw' if target.type == 'bigquery' else 'main' }}"
+    config:
+      meta:
+        external_location: "read_csv('{{ env_var(\"MEAL_RAW_DIR\", \"../data/raw\") }}/{name}.csv', header = true, all_varchar = true)"
+    tables:
+      - name: chv_roster
+        description: One row per community health volunteer (CHV), with sub-county and join date.
+      - name: households
+        description: Household registrations. Sub-county names are typed by hand and sometimes misspelled.
+      - name: visits
+        description: >
+          CHV household visit forms. Contains re-submitted duplicates, test submissions,
+          visits to unregistered households and visit dates after the submission date.
+      - name: referrals
+        description: Referrals from visits to facilities, with the date the service was received (if any).
+      - name: targets
+        description: Quarterly targets per indicator and sub-county.

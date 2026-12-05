@@ -1,0 +1,8 @@
+rule,table_name,rows_affected,action
+sub_county_misspelled,households and visits,419,mapped to the official name
+danger_sign_missing,visits,226,excluded from IND05 only
+duplicate_submission,visits,140,row excluded
+unknown_household,visits,15,row excluded
+test_or_unknown_chv,visits,12,row excluded
+visit_date_after_submission,visits,9,row excluded
+service_date_before_referral,referrals,7,service date treated as unknown

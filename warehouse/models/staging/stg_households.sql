@@ -8,5 +8,5 @@ select
     cast(h.members as integer) as members,
     cast(h.pregnant_women as integer) as pregnant_women,
     cast(h.children_under5 as integer) as children_under5
-from {{ raw('households') }} as h
+from {{ source('raw', 'households') }} as h
 left join {{ ref('sub_county_aliases') }} as a on h.sub_county = a.alias

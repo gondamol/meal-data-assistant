@@ -1,0 +1,73 @@
+name: Scheduled pipeline
+
+# The orchestration layer: rebuild the warehouse on a schedule, check every test, publish a
+# run report, and (when a BigQuery key is configured) refresh the BigQuery copy and check that
+# both warehouses give identical numbers.
+on:
+  schedule:
+    - cron: "0 5 * * 1" # Mondays 05:00 UTC (08:00 in Nairobi)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  duckdb:
+    runs-on: ubuntu-latest
+    env:
+      MOCK_LLM: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.11"
+          enable-cache: true
+      - run: uv sync --locked
+      - name: dbt build (DuckDB)
+        run: uv run python -m meal_assistant.warehouse
+      - name: Run report
+        run: uv run python scripts/pipeline_report.py >> "$GITHUB_STEP_SUMMARY"
+      - name: dbt docs and dashboard data
+        run: |
+          uv run python scripts/build_dbt_docs.py
+          uv run python scripts/export_for_shiny.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: warehouse-${{ github.run_number }}
+          path: |
+            data/warehouse.duckdb
+            demo/dbt-docs.html
+            shiny/data/
+          retention-days: 30
+
+  bigquery:
+    runs-on: ubuntu-latest
+    needs: duckdb
+    env:
+      MEAL_BQ_PROJECT: ${{ vars.MEAL_BQ_PROJECT }}
+      MEAL_BQ_KEY_JSON: ${{ secrets.MEAL_BQ_KEY_JSON }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Skip when BigQuery is not configured
+        id: cfg
+        run: |
+          if [ -z "$MEAL_BQ_KEY_JSON" ] || [ -z "$MEAL_BQ_PROJECT" ]; then
+            echo "BigQuery not configured (secret MEAL_BQ_KEY_JSON, variable MEAL_BQ_PROJECT); skipping." >> "$GITHUB_STEP_SUMMARY"
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: astral-sh/setup-uv@v6
+        if: steps.cfg.outputs.run == 'true'
+        with:
+          python-version: "3.11"
+          enable-cache: true
+      - name: Load, build and compare on BigQuery
+        if: steps.cfg.outputs.run == 'true'
+        run: |
+          umask 077
+          printf '%s' "$MEAL_BQ_KEY_JSON" > "$RUNNER_TEMP/bq-key.json"
+          export MEAL_BQ_KEYFILE="$RUNNER_TEMP/bq-key.json"
+          uv sync --locked --extra bigquery
+          uv run python scripts/bigquery.py all | tee -a "$GITHUB_STEP_SUMMARY"
+          rm -f "$RUNNER_TEMP/bq-key.json"

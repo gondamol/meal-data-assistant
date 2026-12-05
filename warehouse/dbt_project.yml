@@ -4,6 +4,7 @@ config-version: 2
 profile: meal
 
 model-paths: ["models"]
+docs-paths: ["docs", "models"]
 seed-paths: ["seeds"]
 test-paths: ["tests"]
 macro-paths: ["macros"]
@@ -13,6 +14,9 @@ vars:
   raw_dir: "{{ env_var('MEAL_RAW_DIR', '../data/raw') }}"
   # The export date. A referral needs 30 days of follow-up before it counts in IND04.
   extracted_on: "2026-10-10"
+  # Quarters the indicators are reported for.
+  first_period: "2025-Q1"
+  last_period: "2026-Q3"
 
 models:
   meal:

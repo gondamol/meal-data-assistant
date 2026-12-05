@@ -2,8 +2,8 @@
 -- Order matters: a re-submitted form is a duplicate before anything else.
 with typed as (
     select
-        "KEY" as visit_key,
-        cast("SubmissionDate" as timestamp) as submitted_at,
+        {{ adapter.quote("KEY") }} as visit_key,
+        cast(SubmissionDate as timestamp) as submitted_at,
         chv_id,
         hh_id,
         sub_county as sub_county_raw,
@@ -11,8 +11,8 @@ with typed as (
         visit_type,
         nullif(trim(danger_sign), '') as danger_sign,
         referred = '1' as referred,
-        row_number() over (partition by "KEY" order by cast("SubmissionDate" as timestamp) desc) as submission_rank
-    from {{ raw('visits') }}
+        row_number() over (partition by {{ adapter.quote("KEY") }} order by cast(SubmissionDate as timestamp) desc) as submission_rank
+    from {{ source('raw', 'visits') }}
 )
 select
     t.*,

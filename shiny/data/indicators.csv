@@ -1,0 +1,7 @@
+indicator_id,name,unit,definition,numerator,denominator
+IND01,New households registered,count,Households registered by CHVs during the period.,Households with a registration date in the period,
+IND02,Household visits conducted,count,Valid household visits recorded by CHVs during the period (after removing duplicates and test and invalid forms).,Valid visits with a visit date in the period,
+IND03,Referrals made,count,Referrals issued by CHVs to a health facility during the period.,Referrals with a referral date in the period,
+IND04,Referral completion rate,percent,"Share of referrals where the client received the service at the facility within 30 days. A referral counts as complete only when the service is received, not when the referral slip is issued. Only referrals made at least 30 days before the data export are counted.",Referrals with the service received within 30 days,Referrals made in the period with a full 30-day follow-up window
+IND05,Danger-sign referral rate,percent,Share of visits where the CHV found a danger sign that ended in a referral. Visits with the danger-sign question left blank are excluded.,Visits with a danger sign and a referral,Visits with a danger sign
+IND06,Active CHVs,percent,Share of CHVs on the roster who recorded at least one valid visit in the period.,CHVs with at least one valid visit in the period,CHVs on the roster who had joined by the end of the period

@@ -14,6 +14,7 @@ dependencies = [
 
 [project.optional-dependencies]
 app = ["streamlit>=1.36", "pandas>=2.0"]
+bigquery = ["dbt-bigquery>=1.9,<1.10", "google-cloud-bigquery>=3.20"]
 
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.5"]
@@ -39,6 +40,7 @@ ignore = ["SIM905"]
 "evals/run_evals.py" = ["E501"]
 "scripts/record_demo.py" = ["E501"]
 "scripts/build_demo_page.py" = ["E501"]
+"scripts/bigquery.py" = ["E501"]
 # SQL strings in tests read better on one line.
 "tests/*" = ["E501"]
 

@@ -1,0 +1,2 @@
+# Streamlit Community Cloud installs from this file: the package and the app extra.
+.[app]

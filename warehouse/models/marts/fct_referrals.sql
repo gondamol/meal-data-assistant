@@ -11,7 +11,7 @@ select
     r.facility,
     r.service_received_on,
     r.service_received_on is not null
-        and r.service_received_on <= r.referred_on + interval 30 day as completed_within_30d,
-    r.referred_on <= cast('{{ var("extracted_on") }}' as date) - interval 30 day as full_followup_window
+        and r.service_received_on <= {{ add_days('r.referred_on', 30) }} as completed_within_30d,
+    r.referred_on <= {{ add_days("cast('" ~ var('extracted_on') ~ "' as date)", -30) }} as full_followup_window
 from {{ ref('stg_referrals') }} as r
 join {{ ref('fct_visits') }} as v using (visit_key)

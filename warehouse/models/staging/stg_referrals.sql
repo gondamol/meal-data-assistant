@@ -11,4 +11,4 @@ select
         else cast(nullif(service_received_on, '') as date)
     end as service_received_on,
     cast(nullif(service_received_on, '') as date) < cast(referred_on as date) as service_date_invalid
-from {{ raw('referrals') }}
+from {{ source('raw', 'referrals') }}

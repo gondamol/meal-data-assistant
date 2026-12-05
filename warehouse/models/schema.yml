@@ -1,47 +1,131 @@
 version: 2
 
 models:
+  # ---- staging: typed raw data, with each cleaning rule applied as a flag ----
+  - name: stg_chvs
+    description: CHV roster, typed. One row per CHV.
+    columns:
+      - name: chv_id
+        data_tests: [unique, not_null]
+      - name: joined_on
+        description: Date the CHV joined. A CHV counts in the IND06 denominator from the quarter they joined.
+
+  - name: stg_households
+    description: Household registrations with misspelled sub-counties mapped to official names.
+    columns:
+      - name: sub_county_corrected
+        description: True when the typed sub-county was a known misspelling (see seed sub_county_aliases).
+
+  - name: stg_visits_flagged
+    description: >
+      Every raw visit row, with `exclusion_reason` set to the first cleaning rule it fails
+      (null = valid). Rules in order: duplicate_submission (an older submission of the same
+      form KEY), test_or_unknown_chv, visit_date_after_submission, unknown_household.
+    columns:
+      - name: exclusion_reason
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [duplicate_submission, test_or_unknown_chv, visit_date_after_submission, unknown_household]
+      - name: submission_rank
+        description: 1 for the latest submission of a form KEY; anything higher is a re-submitted duplicate.
+
+  - name: stg_referrals
+    description: Referrals, typed. A service date before the referral date is treated as unknown.
+    columns:
+      - name: service_date_invalid
+        description: True when the service date was before the referral date (a data-entry error).
+
+  # ---- marts: what reports and the assistant use ----
+  - name: dim_chvs
+    description: One row per CHV, with county and sub-county.
+    columns:
+      - name: chv_id
+        data_tests: [unique, not_null]
+
+  - name: dim_households
+    description: One row per registered household.
+    columns:
+      - name: hh_id
+        data_tests: [unique, not_null]
+      - name: sub_county
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_chvs'), field: sub_county}
+
   - name: fct_visits
-    description: Valid household visits, one row per form (latest submission kept).
+    description: Valid household visits, one row per form (latest submission kept). See dq_issues for what was removed.
     columns:
       - name: visit_key
-        tests: [unique, not_null]
+        data_tests: [unique, not_null]
       - name: hh_id
-        tests:
+        data_tests:
           - not_null
           - relationships:
               arguments: {to: ref('dim_households'), field: hh_id}
       - name: sub_county
-        tests: [not_null]
+        description: The CHV's sub-county (official name).
+        data_tests: [not_null]
       - name: danger_sign
-        tests:
+        description: Whether the CHV recorded a danger sign. Null when the field was left empty (excluded from IND05).
+        data_tests:
           - accepted_values:
               arguments: {values: ['yes', 'no']}
+
   - name: fct_referrals
+    description: Referrals from valid visits, with the 30-day completion rule applied.
     columns:
       - name: referral_id
-        tests: [unique, not_null]
-  - name: dim_households
+        data_tests: [unique, not_null]
+      - name: completed_within_30d
+        description: The client received the service at the facility within 30 days of the referral.
+      - name: full_followup_window
+        description: >
+          The referral was made at least 30 days before the export date (var extracted_on), so
+          its outcome is knowable. Only these referrals count in IND04, so the latest quarter
+          is not understated.
+
+  - name: dq_issues
+    description: >
+      Data quality log: every cleaning rule, the table it applies to, the rows it affected and
+      what the warehouse did. Feeds the data quality section of the quarterly report.
     columns:
-      - name: hh_id
-        tests: [unique, not_null]
-      - name: sub_county
-        tests:
-          - relationships:
-              arguments: {to: ref('dim_chvs'), field: sub_county}
-  - name: dim_chvs
-    columns:
-      - name: chv_id
-        tests: [unique, not_null]
+      - name: rule
+        data_tests: [unique, not_null]
+
+  - name: indicator_base
+    description: >
+      Numerator and denominator for each indicator, sub-county and quarter, including zeros
+      for quarters where nothing happened.
+
   - name: indicator_values
-    description: Indicators by quarter at sub-county, county and programme level, with targets.
+    description: >
+      The six programme indicators by quarter at sub-county, county and programme level, with
+      targets. Rates are ratios of summed numerators and denominators at each level, never
+      averages of lower-level rates (tested by programme_equals_sum_of_sub_counties).
     columns:
       - name: indicator_id
-        tests:
+        data_tests:
           - not_null
           - relationships:
               arguments: {to: ref('indicators'), field: indicator_id}
       - name: level
-        tests:
+        data_tests:
           - accepted_values:
               arguments: {values: ['sub_county', 'county', 'programme']}
+      - name: value
+        description: The rate in percent (one decimal) for percent indicators; the count for count indicators.
+      - name: target_met
+        description: Null when there is no target or the rate has no denominator.
+
+seeds:
+  - name: indicators
+    description: Indicator definitions (the programme's indicator reference sheet).
+    columns:
+      - name: indicator_id
+        data_tests: [unique, not_null]
+  - name: sub_county_aliases
+    description: Spellings field teams actually type, mapped to the official sub-county name.
+    columns:
+      - name: alias
+        data_tests: [unique, not_null]

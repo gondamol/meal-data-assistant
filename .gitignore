@@ -29,3 +29,8 @@ evals/runs/
 evals/results_mock.md
 data/dbt_logs/
 data/dbt_target/
+data/usage.json
+data/usage.tmp
+data/dbt_logs_bq/
+data/dbt_target_bq/
+.streamlit/secrets.toml

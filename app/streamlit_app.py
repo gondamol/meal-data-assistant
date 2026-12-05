@@ -75,11 +75,18 @@ def question_guard() -> BudgetGuard:
 def can_call_model(worst_case: float) -> tuple[bool, str]:
     if not live:
         return True, ""
+    if st.session_state.get("model_down"):
+        return False, f"The live model could not be reached ({st.session_state['model_down']})."
     if st.session_state["asked"] >= per_session:
         return False, f"You have used this session's {per_session} questions."
     if not daily.allow(worst_case):
         return False, "Today's budget for live answers has been used."
     return True, ""
+
+
+def model_down(e: Exception) -> None:
+    st.session_state["model_down"] = type(e).__name__
+    st.rerun()
 
 
 def show_recorded_answer(a: dict) -> None:
@@ -127,7 +134,10 @@ with ask_tab:
         if st.button("Ask", type="primary") and question.strip():
             agent = build_agent(settings, con=con, guard=question_guard())
             with st.spinner("Querying the warehouse..."):
-                result = agent.ask(question.strip()[:MAX_CHARS])
+                try:
+                    result = agent.ask(question.strip()[:MAX_CHARS])
+                except Exception as e:  # model unavailable: bad key, outage, rate limit
+                    model_down(e)
             if live:
                 daily.record(result.cost_usd)
                 st.session_state["asked"] += 1
@@ -167,9 +177,12 @@ with report_tab:
                 AnthropicBackend(settings.model, settings.effort) if live else ScriptedBackend()
             )
             with st.spinner("Drafting..."):
-                report = draft_report(
-                    period, Toolbox(con), backend, prices_from(settings), question_guard()
-                )
+                try:
+                    report = draft_report(
+                        period, Toolbox(con), backend, prices_from(settings), question_guard()
+                    )
+                except Exception as e:  # model unavailable: bad key, outage, rate limit
+                    model_down(e)
             if live:
                 daily.record(report.cost_usd)
                 st.session_state["asked"] += 1

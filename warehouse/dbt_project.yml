@@ -1,0 +1,22 @@
+name: meal
+version: "1.0.0"
+config-version: 2
+profile: meal
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+
+vars:
+  # Paths are set by meal_assistant.warehouse.build(); these defaults work from this folder.
+  raw_dir: "{{ env_var('MEAL_RAW_DIR', '../data/raw') }}"
+  # The export date. A referral needs 30 days of follow-up before it counts in IND04.
+  extracted_on: "2026-10-10"
+
+models:
+  meal:
+    staging:
+      +materialized: view
+    marts:
+      +materialized: table

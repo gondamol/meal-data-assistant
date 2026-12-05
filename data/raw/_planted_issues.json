@@ -1,0 +1,19 @@
+{
+ "seed": 2026,
+ "extracted_on": "2026-10-10",
+ "planted": {
+  "duplicate_submissions": 140,
+  "test_submissions": 12,
+  "sub_county_misspellings": 419,
+  "visit_date_after_submission": 9,
+  "visits_unknown_household": 15,
+  "referral_completed_before_referred": 7,
+  "danger_sign_missing": 226
+ },
+ "rows": {
+  "chvs": 113,
+  "households": 5383,
+  "visits": 23851,
+  "referrals": 2074
+ }
+}

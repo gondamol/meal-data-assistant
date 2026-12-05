@@ -1,0 +1,47 @@
+version: 2
+
+models:
+  - name: fct_visits
+    description: Valid household visits, one row per form (latest submission kept).
+    columns:
+      - name: visit_key
+        tests: [unique, not_null]
+      - name: hh_id
+        tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_households'), field: hh_id}
+      - name: sub_county
+        tests: [not_null]
+      - name: danger_sign
+        tests:
+          - accepted_values:
+              arguments: {values: ['yes', 'no']}
+  - name: fct_referrals
+    columns:
+      - name: referral_id
+        tests: [unique, not_null]
+  - name: dim_households
+    columns:
+      - name: hh_id
+        tests: [unique, not_null]
+      - name: sub_county
+        tests:
+          - relationships:
+              arguments: {to: ref('dim_chvs'), field: sub_county}
+  - name: dim_chvs
+    columns:
+      - name: chv_id
+        tests: [unique, not_null]
+  - name: indicator_values
+    description: Indicators by quarter at sub-county, county and programme level, with targets.
+    columns:
+      - name: indicator_id
+        tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('indicators'), field: indicator_id}
+      - name: level
+        tests:
+          - accepted_values:
+              arguments: {values: ['sub_county', 'county', 'programme']}

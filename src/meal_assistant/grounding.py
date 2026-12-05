@@ -5,8 +5,11 @@ A fact passes if each number in its statement matches one of:
     or other numeric column of a query row), at the precision the statement
     shows ("79.2" matches 79.18; "79" matches 79.2);
   - a calculation made in code only from the rows it cites ("up 4.3 points"
-    from C1 = D2 - D1, when the fact cites D1 and D2);
-  - the year or quarter of a cited row's period ("2026", "Q3");
+    from C1 = D2 - D1, when the fact cites D1 and D2); a number typed into a
+    cited calculation ("35 - 31") must itself be in a cited row (100, for
+    percentages, is the one exception);
+  - the year or quarter of a cited row's period ("2026", "Q3"), or of the
+    filter in the SQL query that produced a cited row;
   - a number in a cited row's text in the same phrase ("within 30 days");
   - a number in the question.
 Facts that cite unknown refs, or whose numbers cannot be traced, are removed.
@@ -61,13 +64,18 @@ def _period_numbers(record: dict) -> set[str]:
             out |= {m.group(1), m.group(2)}
         elif m := re.match(r"(20\d\d)", v):
             out.add(m.group(1))
+    # A SQL row's quarter or year may live in the query's filter, not in a column.
+    query = str(record.get("_query", ""))
+    for year, q in re.findall(r"(20\d\d)-Q([1-4])", query):
+        out |= {year, q}
+    out |= set(re.findall(r"\b(20\d\d)\b", query))
     return out
 
 
 def _text_phrases(record: dict) -> set[tuple[str, str]]:
     out: set[tuple[str, str]] = set()
-    for v in record.values():
-        if isinstance(v, str):
+    for k, v in record.items():
+        if isinstance(v, str) and k != "_query":
             out |= phrases(v)
     return out
 
@@ -101,6 +109,19 @@ def check_fact(
                 values += refs[u].numbers()
                 allowed_text |= _period_numbers(refs[u].record)
     cited_rows = {r for r in cited if refs[r].kind != "calc"}
+    # A cited calculation may use typed-in numbers ("35 - 31", "1344 - D2"); each
+    # must itself come from a cited row, or the calculation is not anchored to data.
+    row_values = [v for r in cited_rows for v in refs[r].numbers()]
+    for r in cited:
+        if refs[r].kind != "calc":
+            continue
+        row_values += [
+            v for u in refs[r].record.get("uses", []) if u in refs for v in refs[u].numbers()
+        ]
+        for const in numbers_in(str(refs[r].record.get("expression", ""))):
+            if const not in {"100"} and not any(matches(const, v) for v in row_values):
+                problem = f"calculation {r} uses {const}, which is not in a cited row"
+                return FactCheck(statement, cited, False, problem)
     for ref in refs.values():
         uses = set(ref.record.get("uses", []))
         if ref.kind == "calc" and uses and uses <= cited_rows and ref.value is not None:

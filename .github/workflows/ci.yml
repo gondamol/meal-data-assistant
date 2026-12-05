@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      # Offline and free: scripted backend and the committed synthetic CSVs, no API key.
+      MOCK_LLM: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.11"
+          enable-cache: true
+
+      - name: Install
+        run: uv sync --locked --extra app
+
+      - name: Ruff lint
+        run: uv run ruff check .
+
+      - name: Ruff format
+        run: uv run ruff format --check .
+
+      - name: dbt build (models, seeds and data tests)
+        run: uv run python -c "from meal_assistant.config import Settings; from meal_assistant.warehouse import build; s = Settings.from_env(); build(s.db_path, s.raw_dir)"
+
+      - name: Pytest (MOCK_LLM=1)
+        run: uv run pytest

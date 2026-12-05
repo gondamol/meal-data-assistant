@@ -309,6 +309,7 @@ class Toolbox:
             )
             ref = self._new_ref("Q", first_num, "sql", rec)
             out.append({"ref": ref.id, **rec})
+            ref.record["_query"] = text  # for the grounding check, not sent to the model
         result = {"columns": cols, "rows": out}
         if len(rows) > MAX_ROWS:
             result["note"] = f"more than {MAX_ROWS} rows; aggregate or filter the query"

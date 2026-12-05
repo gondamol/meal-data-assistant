@@ -22,6 +22,8 @@ REFS = {
     "D2": Ref("D2", 39.1, "data", PREV),
     "C1": Ref("C1", -5.1, "calc", {"expression": "D1 - D2", "uses": ["D1", "D2"]}),
     "C2": Ref("C2", -46.0, "calc", {"expression": "D1 - 80", "uses": ["D1"]}),
+    "C3": Ref("C3", 31.0, "calc", {"expression": "47 - 16", "uses": []}),
+    "C4": Ref("C4", 34.0, "calc", {"expression": "50 - 16", "uses": []}),
 }
 
 
@@ -65,3 +67,23 @@ def test_unknown_or_missing_refs_fail():
 def test_caveat_may_use_any_returned_number():
     assert check_caveat("Nyando has only 47 referrals in the window.", REFS, "q")
     assert not check_caveat("Nyando has only 12 CHVs.", REFS, "q")
+
+
+def test_sql_row_quarter_may_come_from_the_query_filter():
+    q = Ref(
+        "Q1",
+        391,
+        "sql",
+        {"visit_type": "child_under5", "n": 391, "_query": "select ... where period = '2025-Q4'"},
+    )
+    refs = {"Q1": q}
+    assert check_fact("Siaya recorded 391 under-five visits in 2025-Q4.", ["Q1"], refs, "q").passed
+    assert not check_fact(
+        "Siaya recorded 391 under-five visits in 2025-Q3.", ["Q1"], refs, "q"
+    ).passed
+
+
+def test_typed_in_numbers_in_a_calculation_must_come_from_a_cited_row():
+    assert ok("31 referrals in Nyando were not completed.", ["C3", "D1"])  # 47 and 16 are in D1
+    assert not ok("31 referrals in Nyando were not completed.", ["C3"])  # no row cited
+    assert not ok("34 referrals were not completed.", ["C4", "D1"])  # 50 is in no row

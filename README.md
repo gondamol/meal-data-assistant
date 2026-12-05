@@ -4,7 +4,7 @@
 
 A small, complete MEAL data stack for an NGO programme:
 
-1. **An indicator warehouse.** dbt and DuckDB clean the raw exports from a community health programme (CHV roster, household registrations, visits, referrals, targets). The warehouse logs every data problem it fixes and computes six indicators by quarter for each sub-county, each county and the whole programme. 32 dbt models, seeds and data tests run on every build.
+1. **An indicator warehouse.** dbt and DuckDB clean the raw exports from a community health programme (CHV roster, household registrations, visits, referrals, targets). The warehouse logs every data problem it fixes and computes six indicators by quarter for each sub-county, each county and the whole programme. 41 dbt models, seeds and data tests run on every build. The same project also builds on **Google BigQuery** (`scripts/bigquery.py all`), and both indicator tables match DuckDB row for row (546 of 546 indicator rows, 7 of 7 data-quality rows).
 2. **"Ask the data".** A programme manager types a question in plain words. A Claude agent answers it using tools over the warehouse. Every number in the answer is checked against the warehouse row it cites, and any statement that fails the check is removed before the manager sees it.
 3. **A donor report drafter.** It writes the results section of a quarterly report. The code pulls the figures and calculates every change and gap to target, and the model only writes the sentences. Each number in the draft is checked the same way, and the indicator table comes straight from the warehouse.
 
